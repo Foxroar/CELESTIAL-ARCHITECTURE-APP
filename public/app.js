@@ -290,6 +290,7 @@ const birthCalendar = bindBirthDate($('#birth-calendar'), birthDate);
 const birthTime = $('#birth-time');
 const birthHour = $('#birth-hour');
 const birthMinute = $('#birth-minute');
+const birthPeriods = [...document.querySelectorAll('input[name="birth-period"]')];
 const birthTimeError = $('#birth-time-error');
 const unknownBirthTime = $('#birth-time-unknown');
 const birthPlace = $('#birth-place');
@@ -335,14 +336,18 @@ function showBirthFace(index, { open = true } = {}) {
   turnButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === openFace)));
 }
 
+const validClockPart = (value, min, max) => /^\d{1,2}$/.test(value.trim()) && +value >= min && +value <= max;
+const chosenPeriod = () => birthPeriods.find(({ checked }) => checked)?.value;
+const padClockPart = (value) => String(Number(value)).padStart(2, '0');
+
 function syncBirthTime() {
   const unknown = unknownBirthTime.checked;
-  for (const field of [birthTime, birthHour, birthMinute]) field.disabled = unknown;
+  for (const field of [birthTime, birthHour, birthMinute, ...birthPeriods]) field.disabled = unknown;
   birthTime.required = !unknown;
-  const hour = birthHour.value.trim();
-  const minute = birthMinute.value.trim();
-  const valid = /^\d{1,2}$/.test(hour) && /^\d{1,2}$/.test(minute) && +hour < 24 && +minute < 60;
-  birthTime.value = valid ? hour.padStart(2, '0') + ':' + minute.padStart(2, '0') : '';
+  const period = chosenPeriod();
+  const valid = validClockPart(birthHour.value, 1, 12) && validClockPart(birthMinute.value, 0, 59) && period;
+  const hour = Number(birthHour.value) % 12 + (period === 'PM' ? 12 : 0);
+  birthTime.value = !unknown && valid ? padClockPart(hour) + ':' + padClockPart(birthMinute.value) : '';
   birthTimeError.textContent = '';
 }
 
@@ -358,9 +363,18 @@ function toggleBirthFace(index) {
 }
 
 function reportBirthTime() {
-  birthTimeError.textContent = 'Enter an hour from 00 to 23 and a minute from 00 to 59, or mark the time unknown.';
-  const hourValid = /^\d{1,2}$/.test(birthHour.value.trim()) && +birthHour.value < 24;
-  (hourValid ? birthMinute : birthHour).focus();
+  let target;
+  if (!validClockPart(birthHour.value, 1, 12)) {
+    birthTimeError.textContent = 'Enter an hour from 1 to 12.';
+    target = birthHour;
+  } else if (!validClockPart(birthMinute.value, 0, 59)) {
+    birthTimeError.textContent = 'Enter a minute from 00 to 59.';
+    target = birthMinute;
+  } else {
+    birthTimeError.textContent = 'Choose AM or PM.';
+    target = birthPeriods[0];
+  }
+  target.focus();
 }
 
 unknownBirthTime.addEventListener('change', syncBirthTime);
@@ -387,7 +401,9 @@ turnButtons.forEach((button, index) => {
 function updateBirthReview(timeZone) {
   const formatDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeZone: 'UTC' });
   $('#review-date').textContent = formatDate.format(birthDate.valueAsDate);
-  $('#review-time').textContent = unknownBirthTime.checked ? 'Unknown' : birthTime.value;
+  $('#review-time').textContent = unknownBirthTime.checked
+    ? 'Unknown'
+    : Number(birthHour.value) + ':' + padClockPart(birthMinute.value) + ' ' + chosenPeriod();
   $('#review-place').textContent = manualZone.hidden ? selectedPlace.label : (birthPlace.value.trim() || timeZone);
   showBirthFace(3);
 }
@@ -634,7 +650,7 @@ for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) {
   $('#birth-zone-list').append(element('option', undefined, { value: zone }));
 }
 birthForm.addEventListener('input', ({ target }) => {
-  if (![birthDate, birthHour, birthMinute, unknownBirthTime].includes(target)) return;
+  if (![birthDate, birthHour, birthMinute, unknownBirthTime, ...birthPeriods].includes(target)) return;
   if (target !== birthDate) syncBirthTime();
   cancelBirthRequest();
   clearChart();

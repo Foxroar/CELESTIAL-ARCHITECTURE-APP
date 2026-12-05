@@ -90,7 +90,11 @@
                   <input id="birth-minute" type="text" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="off">
                 </label>
               </div>
-              <small id="birth-time-hint">Use 24-hour local time at your birthplace. For example, 9:30 PM is 21:30.</small>
+              <div class="birth-period" role="group" aria-label="AM or PM">
+                <label><input type="radio" name="birth-period" value="AM"> AM</label>
+                <label><input type="radio" name="birth-period" value="PM"> PM</label>
+              </div>
+              <small id="birth-time-hint">Enter the local time at your birthplace.</small>
               <p id="birth-time-error" role="status"></p>
             </fieldset>
             <label class="birth-checkbox" for="birth-time-unknown">

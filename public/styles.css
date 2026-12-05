@@ -564,3 +564,16 @@ footer span { color: var(--gold); }
 #chronosphere-point { margin-top: .45rem; }
 
 .chronosphere-chapter p { white-space: pre-line; }
+.birth-period { display: flex; gap: .45rem; margin-bottom: .5rem; }
+.birth-period label {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  width: auto;
+  min-height: 2.6rem;
+  padding: .35rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: .3rem;
+}
+.birth-period input { margin: 0; accent-color: var(--gold); }
+.birth-period label:has(input:checked) { border-color: var(--gold); color: var(--gold); }
