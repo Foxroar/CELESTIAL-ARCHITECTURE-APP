@@ -27,8 +27,14 @@ Birthplace autocomplete sends the city or postal-code query to Open-Meteo's GeoN
 
 Open the Chronosphere with a calculated chart or the sample chart. Its natal and aspect layers use the same facts as the placement table. The guided view rotates and separates the instrument as it reveals a natal placement, a calculated aspect when available, and the Celestial Imprint. Users can pause, resume, replay, or step through stills with reduced motion. Select a detected chart pattern to highlight its supporting geometry and open the matching Compass focus. Tap a planet, house, angle, or displayed aspect, or choose it in the chart detail selector. The finished Imprint can be downloaded as a PNG. An unknown time shows stable sign bands in place of precise markers and disables aspects. The instrument is a fixed natal view. Live planetary cycles, harmonic geometry, temporal navigation, and interpersonal overlays remain pending.
 
+## The Convergence
+
+Open Convergence after calculating your natal chart. With the other person's permission, enter their birth details with the same stone. The sample shows the comparison with two built-in charts. The synastry endpoint recalculates each profile and compares tropical longitudes using the natal major-aspect orbs. Explore the resulting planet and angle contacts, their cited symbolic readings, and the Whole Sign house overlays where the required data is available. If either birth time is unknown, the two natal profiles remain available and cross-chart aspects and overlays are withheld.
+
+Comparisons are session-only. The endpoint returns calculated comparison data without raw birth inputs or internal quality review notes. Composite charts, relational transits, and group readings remain pending.
+
 ## Forge and Garden
 
 The Forge offers an editorial illustration before birth entry. With a calculated chart, the Compass offers one focus per supported personal placement and a choice of focused or full reading. The reflection practice, traceable sources, and optional portrait follow the selected focus. The Garden keeps entries in the current browser profile and supports edits, deletion, and JSON export. Exported files contain entries in plain text.
 
-Account-backed journals, shared readings with consent, and the remaining chart layers, artwork, and relationship experiences remain future work or require the earlier application source.
+Account-backed journals, shared readings with consent, and the remaining chart layers, artwork, and sharing experiences remain future work or require the earlier application source.

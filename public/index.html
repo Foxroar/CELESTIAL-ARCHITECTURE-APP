@@ -18,6 +18,7 @@
       <a href="#natal-reading">Reading</a>
       <a href="#forge">Compass</a>
       <a href="#garden">Garden</a>
+      <a href="#convergence" aria-label="The Convergence"><span class="wide-nav-label">Convergence</span><span class="compact-nav-label">Pair</span></a>
     </nav>
   </header>
   <main id="content" tabindex="-1">
@@ -48,6 +49,7 @@
       <section id="birth-details" class="birth-cube" aria-labelledby="birth-details-title">
         <h2 id="birth-details-title" tabindex="-1">Your birth details</h2>
         <form id="birth-form" autocomplete="off" novalidate aria-describedby="birth-privacy">
+          <p id="comparison-entry-note" hidden>Enter Person B’s details to compare with your chart. <a href="#convergence">Return to The Convergence</a></p>
           <div class="relic-viewport">
             <div class="relic-stage" data-face="date">
               <div class="relic-body" aria-hidden="true">
@@ -237,6 +239,29 @@
           </article>
         </div>
       </div>
+    </section>
+    <section id="convergence" class="room" data-workspace="convergence" aria-labelledby="convergence-title">
+      <div class="section-heading">
+        <h2 id="convergence-title" tabindex="-1">The Convergence</h2>
+        <p>Compare two birth charts to explore where your approaches may support, challenge, or teach each other.</p>
+      </div>
+      <div class="panel convergence-intake" id="convergence-intake">
+        <p id="convergence-primary"></p>
+        <div class="workspace-actions">
+          <a class="button primary" id="convergence-add-primary" href="#birth-details">Enter your birth details</a>
+          <button type="button" id="convergence-sample">Explore sample synastry</button>
+        </div>
+        <div id="convergence-consent" hidden>
+          <label class="birth-checkbox"><input type="checkbox" id="convergence-permission">
+            <span>I have permission to use the other person’s birth details for this comparison.</span>
+          </label>
+          <button type="button" class="primary" id="convergence-add-second" disabled>Enter second birth details</button>
+        </div>
+        <p class="convergence-privacy">Birth details and the comparison are used for this session and are not saved by the app.</p>
+      </div>
+      <p id="convergence-status" role="status"></p>
+      <button type="button" id="convergence-clear" hidden>Clear comparison</button>
+      <div id="convergence-result"></div>
     </section>
     <section id="garden" class="room" data-workspace="garden" aria-labelledby="garden-title">
       <div class="section-heading">

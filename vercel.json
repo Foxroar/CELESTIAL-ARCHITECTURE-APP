@@ -3,6 +3,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/reading.js": { "includeFiles": "Celestial-Architecture-V0.6.md" },
+    "api/synastry.js": { "includeFiles": "Celestial-Architecture-V0.6.md" },
     "api/natal.js": { "includeFiles": "Celestial-Architecture-V0.6.md" }
   }
 }

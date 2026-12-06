@@ -2,6 +2,7 @@ import { portraitInfluences, drawCelestialPortrait } from './celestial-portrait.
 import { bindBirthDate } from './birth-date.js';
 import { bindBirthplaceSuggestions } from './birthplace.js';
 import { mountChronosphere } from './chronosphere.js';
+import { renderConvergence } from './convergence.js';
 
 const $ = (selector) => document.querySelector(selector);
 function element(tag, text, attrs = {}) {
@@ -23,18 +24,25 @@ const routes = {
   '#natal-placements': ['natal-reading', '#natal-placements'],
   '#forge': ['forge', '#forge-title'],
   '#garden': ['garden', '#garden-title'],
+  '#convergence': ['convergence', '#convergence-title'],
+  '#convergence-birth': ['entrance', '#birth-details-title'],
 };
 let activeRoute;
 
 function showWorkspace(hash, { focus = true } = {}) {
-  const route = Object.hasOwn(routes, hash) ? hash : '#entrance';
+  let route = Object.hasOwn(routes, hash) ? hash : '#entrance';
+  if (route === '#convergence-birth' && !canEnterSecondProfile()) {
+    route = '#convergence';
+    window.history.replaceState(null, '', route);
+  }
+  setSecondProfileMode(route === '#convergence-birth');
   const [workspace, heading] = routes[route];
   if (activeRoute !== route) viewport.scrollTop = 0;
   activeRoute = route;
   viewport.dataset.view = route.slice(1);
   for (const panel of workspacePanels) panel.hidden = panel.dataset.workspace !== workspace;
   const activeLink = {
-    '#chronosphere': '#natal-chart', '#natal-placements': '#natal-reading',
+    '#chronosphere': '#natal-chart', '#natal-placements': '#natal-reading', '#convergence-birth': '#convergence',
   }[route] ?? route;
   for (const link of workspaceLinks) {
     if (link.hash === activeLink) link.setAttribute('aria-current', 'page');
@@ -67,7 +75,6 @@ document.addEventListener('click', (event) => {
 });
 window.addEventListener('hashchange', () => showWorkspace(window.location.hash));
 document.body.classList.add('workspace-app');
-showWorkspace(window.location.hash, { focus: false });
 
 const themePanel = $('#theme');
 const compassPreferences = $('#compass-preferences');
@@ -389,6 +396,110 @@ let disposeChronosphere;
 let currentFace = 0;
 let openFace = null;
 let selectedPlace;
+let primaryInput;
+let primaryForm;
+let pairSampleRequest;
+const pairPermission = $('#convergence-permission');
+const pairStatus = $('#convergence-status');
+const pairResult = $('#convergence-result');
+const pairStart = $('#convergence-add-second');
+const pairSample = $('#convergence-sample');
+
+function canEnterSecondProfile() {
+  return Boolean(primaryInput && pairPermission.checked);
+}
+
+function updateConvergenceIntake() {
+  $('#convergence-primary').textContent = primaryInput
+    ? 'Your natal chart is ready as Person A.' : 'Calculate your natal chart to use it as Person A.';
+  $('#convergence-add-primary').hidden = Boolean(primaryInput);
+  $('#convergence-consent').hidden = !primaryInput;
+  pairStart.disabled = !canEnterSecondProfile();
+}
+
+function clearComparison({ resetPermission = true } = {}) {
+  pairSampleRequest?.abort();
+  pairSampleRequest = undefined;
+  pairSample.disabled = false;
+  if (resetPermission) pairPermission.checked = false;
+  pairStatus.textContent = '';
+  pairResult.replaceChildren();
+  $('#convergence-intake').hidden = false;
+  $('#convergence-clear').hidden = true;
+  updateConvergenceIntake();
+}
+
+function setSecondProfileMode(enabled) {
+  if (enabled === Boolean(primaryForm)) return;
+  if (enabled) {
+    primaryForm = {
+      date: birthDate.value, hour: birthHour.value, minute: birthMinute.value, period: chosenPeriod(),
+      unknown: unknownBirthTime.checked, place: birthPlace.value, selectedPlace, manual: !manualZone.hidden,
+      zone: zoneInput.value, currentFace, open: openFace !== null,
+    };
+  }
+  clearBirthForm();
+  if (!enabled) {
+    const saved = primaryForm;
+    primaryForm = undefined;
+    birthDate.value = saved.date;
+    birthHour.value = saved.hour;
+    birthMinute.value = saved.minute;
+    for (const period of birthPeriods) period.checked = period.value === saved.period;
+    unknownBirthTime.checked = saved.unknown;
+    birthPlace.value = saved.place;
+    selectedPlace = saved.selectedPlace;
+    setManualZone(saved.manual);
+    zoneInput.value = saved.zone;
+    birthCalendar.reset();
+    syncBirthTime();
+    if (saved.currentFace === 3 && primaryInput) updateBirthReview(primaryInput.timeZone);
+    showBirthFace(saved.currentFace, { open: saved.open });
+    pairPermission.checked = false;
+    updateConvergenceIntake();
+  }
+  $('#birth-details-title').textContent = enabled ? 'Person B’s birth details' : 'Your birth details';
+  $('#comparison-entry-note').hidden = !enabled;
+  calculate.textContent = enabled ? 'Compare the charts' : 'Calculate natal chart';
+}
+
+function presentComparison(comparison) {
+  pairStatus.textContent = '';
+  $('#convergence-intake').hidden = true;
+  $('#convergence-clear').hidden = false;
+  return renderConvergence(pairResult, comparison, element);
+}
+
+pairPermission.addEventListener('change', updateConvergenceIntake);
+pairStart.addEventListener('click', () => {
+  if (!canEnterSecondProfile()) return;
+  clearComparison({ resetPermission: false });
+  navigateWorkspace('#convergence-birth');
+});
+$('#convergence-clear').addEventListener('click', () => {
+  clearComparison();
+  $('#convergence-title').focus({ preventScroll: true });
+});
+pairSample.addEventListener('click', async () => {
+  const controller = new AbortController();
+  pairSampleRequest = controller;
+  pairSample.disabled = true;
+  pairStatus.textContent = 'Calculating sample synastry…';
+  try {
+    const comparison = await postBirth('/api/synastry', { example: true }, controller.signal);
+    if (!controller.signal.aborted) {
+      const heading = presentComparison(comparison);
+      if (activeRoute === '#convergence') heading.focus({ preventScroll: true });
+    }
+  } catch (error) {
+    if (!controller.signal.aborted) pairStatus.textContent = error.message;
+  } finally {
+    if (pairSampleRequest === controller) {
+      pairSampleRequest = undefined;
+      pairSample.disabled = false;
+    }
+  }
+});
 
 function showBirthFace(index, { open = true } = {}) {
   if (index !== 2 || !open) placeSearch.hide();
@@ -495,6 +606,8 @@ function cancelBirthRequest() {
 }
 
 function clearChart() {
+  primaryInput = undefined;
+  clearComparison();
   sampleRequest?.abort();
   sampleRequest = undefined;
   setSampleState();
@@ -523,7 +636,7 @@ const placeSearch = bindBirthplaceSuggestions({
     selectedPlace = undefined;
     birthPlace.setCustomValidity('');
     cancelBirthRequest();
-    clearChart();
+    if (!primaryForm) clearChart();
     birthStatus.textContent = '';
   },
   onSelect: (place) => {
@@ -537,11 +650,8 @@ function resetBirthLookup() {
   cancelBirthRequest();
   placeSearch.reset();
   selectedPlace = undefined;
-  manualZone.hidden = true;
-  birthPlace.required = true;
-  zoneInput.required = false;
+  setManualZone(false);
   zoneInput.value = '';
-  useZone.setAttribute('aria-expanded', 'false');
   birthStatus.textContent = '';
 }
 
@@ -568,13 +678,17 @@ function startBirthRequest(message) {
   return controller;
 }
 
+function setManualZone(enabled) {
+  manualZone.hidden = !enabled;
+  useZone.setAttribute('aria-expanded', String(enabled));
+  birthPlace.required = !enabled;
+  zoneInput.required = enabled;
+}
+
 useZone.addEventListener('click', () => {
   cancelBirthRequest();
-  clearChart();
-  manualZone.hidden = !manualZone.hidden;
-  useZone.setAttribute('aria-expanded', String(!manualZone.hidden));
-  birthPlace.required = manualZone.hidden;
-  zoneInput.required = !manualZone.hidden;
+  if (!primaryForm) clearChart();
+  setManualZone(manualZone.hidden);
   placeSearch.hide();
   birthStatus.textContent = '';
   (manualZone.hidden ? birthPlace : zoneInput).focus();
@@ -795,18 +909,33 @@ birthForm.addEventListener('submit', async (event) => {
     return;
   }
 
-  clearChart();
+  const birth = {
+    date: birthDate.value, time: unknownBirthTime.checked ? null : birthTime.value, timeZone,
+    ...(!unknownBirthTime.checked && manualZone.hidden && selectedPlace?.coordinates ? { coordinates: selectedPlace.coordinates } : {}),
+  };
+  const isSecond = Boolean(primaryForm);
+  if (isSecond && !canEnterSecondProfile()) return;
+  if (!isSecond) clearChart();
   placeSearch.hide();
-  const controller = startBirthRequest('Calculating your natal chart…');
+  const controller = startBirthRequest(isSecond ? 'Comparing the charts…' : 'Calculating your natal chart…');
   try {
-    const response = await postBirth('/api/natal', {
-      date: birthDate.value, time: unknownBirthTime.checked ? null : birthTime.value, timeZone,
-      ...(!unknownBirthTime.checked && manualZone.hidden && selectedPlace?.coordinates ? { coordinates: selectedPlace.coordinates } : {}),
-    }, controller.signal);
-    if (controller.signal.aborted) return;
-    updateBirthReview(response.chart.timeZone);
-    renderNatal(response);
-    birthStatus.textContent = 'Your natal chart is ready.';
+    if (isSecond) {
+      const response = await postBirth('/api/synastry', {
+        first: primaryInput, second: birth, consent: pairPermission.checked,
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      const heading = presentComparison(response);
+      navigateWorkspace('#convergence');
+      heading.focus({ preventScroll: true });
+    } else {
+      const response = await postBirth('/api/natal', birth, controller.signal);
+      if (controller.signal.aborted) return;
+      primaryInput = birth;
+      updateConvergenceIntake();
+      updateBirthReview(response.chart.timeZone);
+      renderNatal(response);
+      birthStatus.textContent = 'Your natal chart is ready.';
+    }
   } catch (error) {
     if (!controller.signal.aborted) birthStatus.textContent = error.message;
   } finally {
@@ -816,7 +945,7 @@ birthForm.addEventListener('submit', async (event) => {
 
 zoneInput.addEventListener('input', () => {
   cancelBirthRequest();
-  clearChart();
+  if (!primaryForm) clearChart();
   birthStatus.textContent = '';
 });
 for (const zone of Intl.supportedValuesOf?.('timeZone') ?? []) {
@@ -826,18 +955,22 @@ birthForm.addEventListener('input', ({ target }) => {
   if (![birthDate, birthHour, birthMinute, unknownBirthTime, ...birthPeriods].includes(target)) return;
   if (target !== birthDate) syncBirthTime();
   cancelBirthRequest();
-  clearChart();
+  if (!primaryForm) clearChart();
   birthStatus.textContent = '';
 });
-$('#birth-clear').addEventListener('click', () => {
+function clearBirthForm() {
   birthForm.reset();
   birthCalendar.reset();
   resetBirthLookup();
-  clearChart();
   for (const selector of ['#review-date', '#review-time', '#review-place']) $(selector).textContent = '';
   birthPlace.setCustomValidity('');
   syncBirthTime();
   showBirthFace(0, { open: false });
+}
+
+$('#birth-clear').addEventListener('click', () => {
+  clearBirthForm();
+  clearChart();
   relicOpen.focus({ preventScroll: true });
 });
 
@@ -894,5 +1027,7 @@ relicStage.addEventListener('lostpointercapture', finishRelicDrag);
 syncBirthTime();
 for (const button of [relicOpen, ...turnButtons, ...nextButtons, $('#birth-submit')]) button.disabled = false;
 
+updateConvergenceIntake();
+showWorkspace(window.location.hash, { focus: false });
 renderEntries();
 loadCompass();

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check api/reading.js && node --check lib/interpretation.js && node --check lib/constitution.js && node --check public/app.js && node --check public/chronosphere.js && node --check public/birthplace.js && node --check public/birth-date.js && node --check public/celestial-portrait.js && node --check api/natal.js && node --check api/places.js && node --check lib/natal-chart.js && node --check lib/chart-patterns.js && node --check lib/pattern-reading.js && node --check lib/natal-study.js && node --check lib/natal-reading.js && node --check lib/json-request.js"
+    "check": "node --check server.js && node --check api/reading.js && node --check lib/interpretation.js && node --check lib/constitution.js && node --check public/app.js && node --check public/chronosphere.js && node --check public/birthplace.js && node --check public/birth-date.js && node --check public/celestial-portrait.js && node --check api/synastry.js && node --check lib/synastry.js && node --check public/convergence.js && node --check api/natal.js && node --check api/places.js && node --check lib/natal-chart.js && node --check lib/chart-patterns.js && node --check lib/pattern-reading.js && node --check lib/natal-study.js && node --check lib/natal-reading.js && node --check lib/json-request.js"
   },
   "dependencies": {
     "@js-temporal/polyfill": "0.5.1",
